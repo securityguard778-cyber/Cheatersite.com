@@ -1,1 +1,195 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Registry - Prison Life</title>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #0b0e14; color: #e2e8f0; padding: 20px; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        header { text-align: center; padding: 35px 0 25px; border-bottom: 1px solid #1e293b; margin-bottom: 25px; }
+        header h1 { font-size: 2.3rem; color: #ffffff; letter-spacing: 1px; text-transform: uppercase; }
+        header h1 span { color: #ef4444; }
+        .live-counter { margin-top: 15px; font-size: 1.2rem; background: #131823; display: inline-block; padding: 10px 24px; border-radius: 30px; border: 1px solid #ef4444; color: #ffffff; font-weight: bold; }
+        .live-counter span { color: #ef4444; font-size: 1.4rem; }
+        
+        .top-bar { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        .search-box { flex: 1; min-width: 250px; }
+        .search-box input { width: 100%; padding: 14px 18px; background-color: #131823; border: 1px solid #2d3748; border-radius: 8px; color: #ffffff; font-size: 1rem; outline: none; }
+        .search-box input:focus { border-color: #ef4444; }
+        .add-btn { padding: 14px 22px; background-color: #ef4444; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem; transition: 0.2s; }
+        .add-btn:hover { background-color: #dc2626; }
 
+        .form-panel { display: none; background-color: #131823; border: 1px solid #2d3748; padding: 20px; border-radius: 8px; margin-bottom: 25px; }
+        .form-panel h3 { margin-bottom: 15px; color: #ffffff; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+        .form-grid input, .form-grid select { padding: 10px; background: #0b0e14; border: 1px solid #2d3748; border-radius: 6px; color: white; font-size: 0.95rem; }
+        .submit-btn { margin-top: 15px; padding: 12px 24px; background: #22c55e; color: #0b0e14; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; font-size: 1rem; }
+        .submit-btn:hover { background: #16a34a; }
+
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; background-color: #131823; border-radius: 8px; overflow: hidden; border: 1px solid #1e293b; }
+        th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #1e293b; font-size: 0.95rem; }
+        th { background-color: #1a202c; color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; }
+        tr:hover { background-color: #1a2234; }
+        .user-link { color: #ffffff; text-decoration: none; font-weight: bold; }
+        .user-link:hover { color: #ef4444; text-decoration: underline; }
+        .user-id { font-family: monospace; color: #94a3b8; }
+        .proof-btn { display: inline-block; padding: 5px 12px; background-color: #1e293b; color: #38bdf8; text-decoration: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; border: 1px solid #334155; }
+        .proof-btn:hover { background-color: #38bdf8; color: #0b0e14; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+        .badge-ban { background-color: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .badge-flag { background-color: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>ULTIMATE <span>REGISTRY</span> - PRISON LIFE</h1>
+        <div class="live-counter">I casi attuali sono: <span id="total-count">0</span></div>
+    </header>
+
+    <div class="top-bar">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Cerca per Username, ID Account o Motivo..." onkeyup="filterTable()">
+        </div>
+        <button class="add-btn" onclick="toggleForm()">+ Aggiungi Caso</button>
+    </div>
+
+    <div class="form-panel" id="formPanel">
+        <h3>Nuovo Caso Cheater</h3>
+        <div class="form-grid">
+            <input type="text" id="inUser" placeholder="Username Roblox *" required>
+            <input type="text" id="inId" placeholder="ID Account (es. 123456) *" required>
+            <input type="text" id="inGame" value="Prison Life" placeholder="Gioco">
+            <input type="text" id="inReason" placeholder="Motivo (es. Kill Aura) *" required>
+            <select id="inProofType">
+                <option value="Video">🎥 Video</option>
+                <option value="Foto">🖼️ Foto</option>
+                <option value="Link">🔗 Link</option>
+            </select>
+            <input type="url" id="inProofUrl" placeholder="Link alla prova (YouTube, Imgur...)">
+            <select id="inStatus">
+                <option value="Bannato">Bannato</option>
+                <option value="Segnalato">Segnalato</option>
+            </select>
+            <input type="password" id="inPass" placeholder="Password Admin *" required>
+        </div>
+        <button class="submit-btn" onclick="saveCase()">Salva nel Database</button>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>ID Account</th>
+                    <th>Gioco</th>
+                    <th>Motivo</th>
+                    <th>Prove</th>
+                    <th>Data</th>
+                    <th>Stato</th>
+                </tr>
+            </thead>
+            <tbody id="registryBody">
+                <tr><td colspan="7" style="text-align:center; color:#94a3b8;">Caricamento casi dal database...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // ========================================================
+    // 1. INCOLLA QUI IL TUO PROJECT URL DI SUPABASE
+    // ========================================================
+    const SUPABASE_URL = "INSERISCI_QUI_IL_TUO_PROJECT_URL";
+    const SUPABASE_KEY = "sb_publishable_WvWK8NkkMfyf3QOUo-FkOA_rhvUw6ih";
+    
+    // ========================================================
+    // 2. SCEGLI LA TUA PASSWORD PER AGGIUNGERE I CASI DAL SITO
+    // ========================================================
+    const ADMIN_PASSWORD = "cambiami123";
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let allCases = [];
+
+    function toggleForm() {
+        const panel = document.getElementById("formPanel");
+        panel.style.display = panel.style.display === "block" ? "none" : "block";
+    }
+
+    async function loadCases() {
+        if (SUPABASE_URL.includes("INSERISCI_QUI")) {
+            document.getElementById("registryBody").innerHTML = `<tr><td colspan="7" style="color:#f59e0b; text-align:center;">⚠️ Devi prima inserire il tuo Project URL di Supabase nel codice!</td></tr>`;
+            return;
+        }
+
+        const { data, error } = await db.from('casi').select('*').order('id', { ascending: false });
+        if (error) {
+            document.getElementById("registryBody").innerHTML = `<tr><td colspan="7" style="color:#ef4444; text-align:center;">Errore database: ${error.message}</td></tr>`;
+            return;
+        }
+        allCases = data || [];
+        renderTable(allCases);
+    }
+
+    async function saveCase() {
+        const pass = document.getElementById("inPass").value;
+        if (pass !== ADMIN_PASSWORD) {
+            alert("Password Admin errata!");
+            return;
+        }
+
+        const username = document.getElementById("inUser").value.trim();
+        const userId = document.getElementById("inId").value.trim();
+        const reason = document.getElementById("inReason").value.trim();
+
+        if (!username || !userId || !reason) {
+            alert("Compila almeno Username, ID Account e Motivo!");
+            return;
+        }
+
+        const newCase = {
+            username: username,
+            userId: userId,
+            game: document.getElementById("inGame").value.trim() || "Prison Life",
+            reason: reason,
+            proofType: document.getElementById("inProofType").value,
+            proofUrl: document.getElementById("inProofUrl").value.trim(),
+            status: document.getElementById("inStatus").value
+        };
+
+        const { error } = await db.from('casi').insert([newCase]);
+        if (error) {
+            alert("Errore nel salvataggio: " + error.message);
+        } else {
+            alert("Caso salvato con successo!");
+            document.getElementById("inUser").value = "";
+            document.getElementById("inId").value = "";
+            document.getElementById("inReason").value = "";
+            document.getElementById("inProofUrl").value = "";
+            toggleForm();
+            loadCases();
+        }
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById("registryBody");
+        document.getElementById("total-count").innerText = allCases.length;
+        tbody.innerHTML = "";
+
+        if (data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b;">Nessun caso registrato al momento.</td></tr>`;
+            return;
+        }
+
+        data.forEach(c => {
+            const badgeClass = c.status === "Bannato" ? "badge-ban" : "badge-flag";
+            const profileUrl = `https://roblox.com{c.userId}/profile`;
+            const dateStr = c.created_at ? new Date(c.created_at).toLocaleDateString('it-IT') : "Oggi";
+
+            let proofHtml = `<span style="color:#64748b; font-style:italic;">Nessuna</span>`;
+            if (c.proofUrl && c.proofUrl.trim() !== "") {
